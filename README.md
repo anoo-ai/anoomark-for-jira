@@ -1,11 +1,11 @@
-# AnooMark Label Review for Jira
+# AnooMark Label Control for Jira
 
 Preview, check and approve printer labels inside Jira. A Forge app built on
 the open-source [AnooMark](https://github.com/anoo-ai/anoomark) label engine,
 compiled to WebAssembly so it runs inside the Forge function: label data never
 leaves Atlassian.
 
-Built for Atlassian Codegeist 2026, Apps for Specialized Industries.
+Built for Atlassian Codegeist 2026, Apps for Specialized Industries ([Devpost entry](https://devpost.com/software/anoomark-label-control)). The engine itself is [anoo-ai/anoomark](https://github.com/anoo-ai/anoomark).
 
 ## What it does
 
