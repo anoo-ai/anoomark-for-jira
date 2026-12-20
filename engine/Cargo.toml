@@ -1,0 +1,23 @@
+[package]
+name = "anoomark-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "AnooMark engine (compile, preview, check, import) as a raw WebAssembly module for the AnooMark for Jira Forge app."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+anoomark-core = { git = "https://github.com/anoo-ai/anoomark", rev = "368fda5" }
+anoomark-zpl = { git = "https://github.com/anoo-ai/anoomark", rev = "368fda5" }
+anoomark-check = { git = "https://github.com/anoo-ai/anoomark", rev = "368fda5" }
+anoomark-gs1 = { git = "https://github.com/anoo-ai/anoomark", rev = "368fda5" }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"

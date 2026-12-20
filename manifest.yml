@@ -1,0 +1,163 @@
+app:
+  id: ari:cloud:ecosystem::app/d7a729a4-8d6b-420a-8b99-d8f36439229b
+  runtime:
+    name: nodejs22.x
+    memoryMB: 512
+  rovo:
+    tag: anoomark
+    description: Checks ZPL product labels on Jira work items, explains risks and proposes fixes for human approval
+    keywords:
+      - label-review
+      - zpl
+      - gs1
+      - print-approval
+
+modules:
+  jira:issuePanel:
+    - key: label-review-panel
+      resource: panel
+      resolver:
+        function: resolver
+      title: Label review
+      icon: resource:panel;icon.svg
+
+  jira:projectPage:
+    - key: label-registry
+      resource: registry
+      resolver:
+        function: resolver
+      title: Label registry
+
+  jira:workflowValidator:
+    - key: label-approval-validator
+      name: AnooMark labels approved
+      description: Lets the transition through only when every label attached to the
+        work item is approved in its current version.
+      function: validator
+
+  rovo:agent:
+    - key: label-engineer
+      name: AnooMark Label Engineer
+      description: Explains label checks and changes on Jira work items and suggests
+        fixes. It can't approve labels; a person does that.
+      icon: resource:panel;icon.svg
+      prompt: resource:prompts;label-engineer.md
+      conversationStarters:
+        - Review the labels on this work item
+        - Why is this label blocked?
+        - What changed since the approved version?
+        - Decode this GS1 barcode data
+        - Fix this label for me
+      actions:
+        - review-labels
+        - check-zpl
+        - decode-gs1
+        - propose-fix
+
+  rovo:mcp:
+    - key: anoomark-mcp
+      name: AnooMark labels
+      tools:
+        - review-labels
+        - check-zpl
+        - decode-gs1
+
+  action:
+    - key: review-labels
+      name: Review labels on a work item
+      function: review-labels-fn
+      actionVerb: GET
+      description: >
+        Runs the AnooMark preflight check, the date rules and the comparison
+        with the approved version on every label file attached to a Jira work
+        item, and returns each label's status, findings, barcode data, changes
+        and decision.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item key, for example LAB-12. Leave empty to use the
+            work item the user has open.
+
+    - key: check-zpl
+      name: Check a ZPL label
+      function: check-zpl-fn
+      actionVerb: GET
+      description: >
+        Checks a label given as ZPL with the AnooMark engine: reads back every
+        barcode from the rendered dots, checks quiet zones, label edges, bar
+        widths, GS1 data and whether printed dates match the barcode dates.
+      inputs:
+        zpl:
+          title: ZPL
+          type: string
+          required: true
+          description: The label as ZPL, starting with ^XA and ending with ^XZ.
+
+    - key: decode-gs1
+      name: Decode GS1 data
+      function: decode-gs1-fn
+      actionVerb: GET
+      description: >
+        Explains GS1 barcode data (for example
+        "(01)09506000134352(17)270605(10)L2715B") element by element, checks GS1
+        rules and gives the GS1 Digital Link.
+      inputs:
+        data:
+          title: GS1 data
+          type: string
+          required: true
+          description: GS1 element string in brackets, or the raw data read from a barcode.
+
+    - key: propose-fix
+      name: Propose a fix for a blocked label
+      function: propose-fix-fn
+      actionVerb: CREATE
+      description: >
+        Proposes a fix for a blocked ZPL label on a Jira work item, checks it
+        again and attaches it as a new version with a comment listing every
+        change. It never approves: another person approves or rejects it in
+        the Label review panel.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item key, for example LAB-12. Leave empty to use the
+            work item the user has open.
+        label:
+          title: Label name
+          type: string
+          required: false
+          description: The label's name, for example formula-case. Leave empty for the first
+            blocked label.
+
+  function:
+    - key: resolver
+      handler: resolver.handler
+    - key: validator
+      handler: validator.run
+    - key: review-labels-fn
+      handler: actions.reviewLabels
+    - key: check-zpl-fn
+      handler: actions.checkZpl
+    - key: decode-gs1-fn
+      handler: actions.decodeGs1
+    - key: propose-fix-fn
+      handler: actions.proposeFix
+
+resources:
+  - key: panel
+    path: static/panel/build
+  - key: registry
+    path: static/registry/build
+  - key: prompts
+    path: prompts
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
